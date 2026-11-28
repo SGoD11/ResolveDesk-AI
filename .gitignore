@@ -1,0 +1,23 @@
+# Build & Runtime Artifacts
+backend/target/
+backend/data/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+.pids/
+logs/
+*.log
+
+# IDE & OS Files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Environment & Key Files
+.env
+.env.local
+projectKey
+projectKey.pub
+*.key
+*.pem

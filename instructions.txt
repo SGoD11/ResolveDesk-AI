@@ -1,0 +1,50 @@
+Read @AGENTS.md first and strictly obey all hardware and memory constraints throughout this session.
+
+Build a complete, industry-ready Enterprise IT Support & Ticket Resolution Assistant named `resolve-desk-ai` (designed to showcase enterprise Java + React + Agentic RAG architecture for a Deloitte Full-Stack Developer role).
+
+Execute this sequentially in 5 distinct phases. Complete, build, and test each phase before starting the next. Never run heavy builds in parallel.
+
+### Phase 1: Environment & Dependency Setup (Resource-Safe)
+1. Check existing installations of Java (`java -version`, must be 21), Maven (`mvn -v`), Node/npm (`node -v`), MySQL (`mysql --version`), and Ollama (`ollama -v`).
+2. Install any missing tools natively on Zorin OS (do NOT install Docker).
+3. Ensure Ollama is running, pull `qwen2.5:3b` and `nomic-embed-text`, and verify both respond properly with minimal RAM usage.
+4. Create a `resolve_desk_db` MySQL database (or configure an H2 file-based fallback profile `local` if MySQL root access requires manual password setup so the app never fails to boot).
+
+### Phase 2: Backend Architecture (`backend/` - Spring Boot + Spring AI)
+Initialize a Maven project (`com.enterprise.resolvedesk`) with Java 21, Spring AI (`2.1.0` or `2.0.3`), Spring Web, Spring WebFlux, Spring Data JPA, Spring Validation, and `spring-ai-pdf-document-reader`.
+Implement:
+1. **RAG Ingestion Pipeline (`/api/kb/upload` & `/api/kb/documents`):**
+   - Extract text from uploaded PDFs/TXT SOPs using `PagePdfDocumentReader` and `TokenTextSplitter` (chunk size 400, overlap 100).
+   - Store embeddings in `SimpleVectorStore` persisted to `./data/vectorstore.json` and track document metadata (filename, upload date, chunk count) in JPA.
+   - Pre-seed a realistic sample `IT_Support_SOP.pdf` or markdown runbook on startup (covering VPN errors, Outlook sync issues, and password resets) so the knowledge base works immediately out of the box.
+2. **Agentic Tool Calling (`SupportTicketTools` with `@Tool`):**
+   - `createSupportTicket(title, description, category, priority)`: Generates sequential ticket IDs (`INC-1001`, etc.), saves to DB with status `OPEN`, and returns structured confirmation.
+   - `checkTicketStatus(ticketNumber)`: Fetches live status, priority, and resolution notes.
+   - `escalateTicket(ticketNumber, reason)`: Updates priority to `CRITICAL` and logs escalation note.
+3. **Streaming Chat Endpoint (`/api/chat/stream`):**
+   - Combine `QuestionAnswerAdvisor` (top-3 retrieval) + `MessageChatMemoryAdvisor` (windowed to last 6 messages to save RAM) + `SupportTicketTools`.
+   - Enforce a strict system prompt: search the IT SOP knowledge base first to help the user troubleshoot; if unresolved or explicitly requested, invoke `createSupportTicket` and display the Ticket ID clearly.
+   - Stream tokens via Server-Sent Events (`Flux<String>`).
+4. **Ticket Management REST API (`/api/tickets`):**
+   - Endpoints for listing, filtering by status/priority, updating status (`OPEN`, `IN_PROGRESS`, `RESOLVED`), and adding agent comments, plus global `@RestControllerAdvice` exception handling.
+
+### Phase 3: Frontend Application (`frontend/` - React + TypeScript + Vite)
+Scaffold a clean, enterprise-grade React TypeScript UI with Tailwind CSS featuring:
+1. **Split-Screen Workspace:**
+   - **Left Panel (AI Support Assistant):** Real-time SSE streaming chat UI with markdown rendering, source document badges, quick-prompt chips (e.g., *"My VPN keeps disconnecting"*, *"Raise a high-priority laptop hardware ticket"*, *"Check status of INC-1001"*), and a Knowledge Base PDF upload modal.
+   - **Right Panel (Live Ticket Console):** Auto-refreshing enterprise ticket board/table displaying Ticket ID, Category, Priority badge, Status selector, and ticket detail drawer.
+2. **Clean API Client:** Centralized Axios/Fetch SSE handler with proper loading, retry, and error states.
+
+### Phase 4: Automated Testing & Runtime Verification
+1. Write JUnit 5 + Mockito unit tests for `SupportTicketTools` and `TicketService` and run `mvn test -Xmx1024m`.
+2. Start the Spring Boot backend (`-Xmx1024m`) and verify via `curl`:
+   - Ingesting the sample IT SOP document.
+   - Asking a troubleshooting question answered from RAG.
+   - Triggering autonomous ticket creation via chat and verifying the ticket persists in `/api/tickets`.
+3. Run `npm run build` in `frontend/` to guarantee zero TypeScript or bundling errors.
+
+### Phase 5: Production Polish & Documentation
+1. Create a `start.sh` script (and `stop.sh`) that checks Ollama, starts Spring Boot with `-Xmx1024m`, and launches the React frontend cleanly on Zorin OS.
+2. Generate a thorough, recruiter-ready `README.md` with architecture diagrams (Mermaid), API documentation, hardware optimization notes (how 3B quantized models + bounded context windows run inside 12GB RAM), and setup instructions.
+
+Begin with Phase 1 now and report status after each phase.

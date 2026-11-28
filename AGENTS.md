@@ -1,0 +1,12 @@
+# Project Rules & Hardware Constraints (resolve-desk-ai)
+- **Target Hardware:** AMD Ryzen 3 3250U (2 cores / 4 threads), 12GB RAM, Zorin OS (Ubuntu-based).
+- **Strict Memory Rules:**
+  - NEVER use Docker, Docker Compose, Testcontainers, or heavy background brokers. Install and run dependencies natively or embedded.
+  - Always cap Maven/Spring Boot JVM heap to `-Xmx1024m`.
+  - Use Ollama with lightweight models ONLY: `qwen2.5:3b` (chat, `num-ctx=2048`) and `nomic-embed-text` (embeddings). Set `OLLAMA_MAX_LOADED_MODELS=1`.
+  - Use `SimpleVectorStore` with local JSON persistence (`data/vectorstore.json`) and native MySQL (or H2 file-backed fallback if MySQL service is not active) for ticket persistence.
+- **Engineering Standards:**
+  - Backend: Java 21, Spring Boot 3.4+ (or 4.x), Spring AI (`2.0.3` or `2.1.0` GA), Spring WebFlux (`Flux<String>` SSE streaming), Spring Data JPA, Spring Security (role-based JWT/Basic).
+  - Frontend: React 18+ with TypeScript, Vite, and Tailwind CSS.
+  - Follow clean layered architecture (`controller`, `service`, `tools`, `repository`, `model`, `dto`, `config`, `exception`).
+  - Verify every phase with build/test commands before moving to the next phase. Do not run parallel heavy builds (`mvn` + `npm build` simultaneously) to avoid OOM.

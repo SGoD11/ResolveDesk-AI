@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: resolve-desk-ai
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+  mvc:
+    async:
+      request-timeout: 360000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: qwen2.5:3b
+          temperature: 0.2
+          num-ctx: 2048
+          num-predict: 180
+          keep-alive: 15m
+      embedding:
+        options:
+          model: nomic-embed-text
+
+app:
+  storage:
+    data-dir: ${APP_DATA_DIR:./data}
+    vector-store-file: ${APP_VECTOR_STORE_FILE:./data/vectorstore.json}
+  rag:
+    chunk-size: 400
+    chunk-overlap: 100
+    top-k: 3
+    memory-window-size: 6
+    seed-sample-sop: true
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173
+  security:
+    require-auth: false
+
+logging:
+  level:
+    com.enterprise.resolvedesk: INFO
+    org.springframework.ai: INFO
